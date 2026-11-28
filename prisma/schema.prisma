@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String       @id @default(cuid())
+  role              String       // "STUDENT" | "TEACHER"
+  name              String
+  email             String?      @unique
+  className         String?      // e.g. "3A", "3B"
+  classNo           String?      // e.g. "01", "02"
+  passwordHash      String
+  streakCount       Int          @default(0)
+  lastCompletedDate String?      // YYYY-MM-DD (HKT)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  createdQuestions  Question[]   @relation("QuestionAuthor")
+  submissions       Submission[]
+  attempts          Attempt[]
+  mistakes          MistakeItem[]
+
+  @@unique([className, classNo])
+}
+
+model Question {
+  id                  String               @id @default(cuid())
+  topic               String               // e.g. "Factorization", "Trigonometry", "Linear Inequalities"
+  difficulty          String               // "EASY" | "MEDIUM" | "HARD"
+  type                String               // "MC" | "SHORT"
+  prompt              String               // Markdown + LaTeX ($...$ / $$...$$)
+  optionsJson         String?              // JSON string array for MC options, e.g. ["$2x$", "$3x$", ...]
+  correctAnswer       String               // Exact option text for MC, or canonical answer for SHORT
+  acceptedAnswersJson String?              // Optional JSON string array of alternative accepted SHORT answers
+  explanation         String               // Step-by-step Markdown + LaTeX solution
+  createdById         String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  createdBy           User?                @relation("QuestionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  challengeItems      DailyChallengeItem[]
+  attempts            Attempt[]
+  mistakes            MistakeItem[]
+}
+
+model DailyChallenge {
+  id          String               @id @default(cuid())
+  dateKey     String               // YYYY-MM-DD in Asia/Hong_Kong
+  title       String
+  targetClass String               @default("ALL") // "ALL" or specific class e.g. "3A"
+  createdAt   DateTime             @default(now())
+
+  items       DailyChallengeItem[]
+  submissions Submission[]
+
+  @@unique([dateKey, targetClass])
+}
+
+model DailyChallengeItem {
+  id          String         @id @default(cuid())
+  challengeId String
+  questionId  String
+  orderIndex  Int            // 1..5
+
+  challenge   DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  question    Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, orderIndex])
+}
+
+model Submission {
+  id          String         @id @default(cuid())
+  userId      String
+  challengeId String
+  score       Int
+  total       Int
+  completedAt DateTime       @default(now())
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  attempts    Attempt[]
+
+  @@unique([userId, challengeId])
+}
+
+model Attempt {
+  id           String      @id @default(cuid())
+  userId       String
+  questionId   String
+  submissionId String?
+  userAnswer   String
+  isCorrect    Boolean
+  createdAt    DateTime    @default(now())
+
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question     Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+}
+
+model MistakeItem {
+  id            String    @id @default(cuid())
+  userId        String
+  questionId    String
+  status        String    @default("NEEDS_REVIEW") // "NEEDS_REVIEW" | "MASTERED"
+  wrongCount    Int       @default(1)
+  lastAttemptAt DateTime  @default(now())
+  masteredAt    DateTime?
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question      Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+}
