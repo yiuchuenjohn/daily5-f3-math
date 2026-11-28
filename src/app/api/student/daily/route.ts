@@ -67,7 +67,7 @@ export async function GET() {
       const seedNum = todayKey
         .split("-")
         .reduce((acc, part) => acc * 31 + Number(part), 7);
-      const selected = [];
+      const selected: typeof allQuestions = [];
       const count = Math.min(5, allQuestions.length);
       for (let i = 0; i < count; i++) {
         selected.push(allQuestions[(seedNum + i) % allQuestions.length]);

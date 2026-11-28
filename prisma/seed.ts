@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Question } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -238,7 +238,7 @@ async function main() {
     },
   ];
 
-  const createdQuestions = [];
+  const createdQuestions: Question[] = [];
   for (const q of questionData) {
     const created = await prisma.question.create({
       data: {
