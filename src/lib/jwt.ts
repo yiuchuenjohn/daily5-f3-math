@@ -13,8 +13,8 @@ export interface SessionPayload {
 }
 
 function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || "daily5-f3-math-dev-secret-change-in-production";
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) throw new Error("Configure JWT_SECRET with at least 32 characters.");
   return new TextEncoder().encode(secret);
 }
 

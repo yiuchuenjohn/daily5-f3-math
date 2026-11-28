@@ -16,19 +16,10 @@ function getHktDateKey(offsetDays = 0): string {
 }
 
 async function main() {
-  if (process.env.NODE_ENV === "production" || !process.env.DATABASE_URL?.startsWith("file:")) {
-    throw new Error("Demo seed is restricted to local SQLite development databases.");
+  if (process.env.NODE_ENV === "production" || process.env.ALLOW_DEMO_SEED !== "true" || await prisma.user.count() > 0) {
+    throw new Error("Demo seed requires an empty test database and ALLOW_DEMO_SEED=true.");
   }
   console.log("Seeding Daily5 F.3 Math Portal database...");
-
-  // Clear existing data in dependency order for idempotent re-seeding
-  await prisma.mistakeItem.deleteMany();
-  await prisma.attempt.deleteMany();
-  await prisma.submission.deleteMany();
-  await prisma.dailyChallengeItem.deleteMany();
-  await prisma.dailyChallenge.deleteMany();
-  await prisma.question.deleteMany();
-  await prisma.user.deleteMany();
 
   const teacherHash = await bcrypt.hash("Teacher123!", 10);
   const studentHash = await bcrypt.hash("Student123!", 10);

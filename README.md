@@ -14,14 +14,16 @@ A full-stack daily mathematics practice, analytics, and Gemini AI question gener
   - **Question Bank**: Full CRUD with live KaTeX preview, JSON/CSV bulk import, and Daily 5 scheduling by date and class.
   - **AI Question Generator**: Server-side Gemini API (`@google/genai`) with Structured Outputs JSON Schema, Human-in-the-Loop KaTeX preview, inline editing, single-question regeneration, and one-click **Save to Question Bank** or **Schedule to Daily Challenge**.
 
-## Local Quick Start (Zero-Config SQLite)
+## Local Quick Start (PostgreSQL)
 
 ```bash
 cp .env.example .env
+# Set DATABASE_URL to a dedicated empty development PostgreSQL database
+# Set JWT_SECRET to a random string of at least 32 characters
 # Optional: Add your GEMINI_API_KEY in .env for the AI Question Generator
 npm install
 npm run db:push
-npm run db:seed
+ALLOW_DEMO_SEED=true npm run db:seed
 npm run dev
 ```
 
@@ -38,10 +40,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Deploying Online for Your Students (Vercel + Neon/Supabase PostgreSQL)
 
-SQLite (`file:./dev.db`) is ideal for local development, but serverless hosts like Vercel do not persist local disk files. To deploy online for free:
+This project uses PostgreSQL. For a hosted test deployment:
 
 1. **Create a free PostgreSQL database** on [Neon](https://neon.com/pricing) or [Supabase](https://supabase.com/database) and copy the `DATABASE_URL` connection string.
-2. **Switch Prisma provider** in `prisma/schema.prisma`:
+2. **Confirm Prisma provider** in `prisma/schema.prisma`:
    ```prisma
    datasource db {
      provider = "postgresql"
@@ -58,6 +60,7 @@ SQLite (`file:./dev.db`) is ideal for local development, but serverless hosts li
 5. **Initialize the production tables & seed accounts** (run once from your terminal with `DATABASE_URL` pointing to your cloud Postgres):
    ```bash
    npx prisma db push
-   npm run db:seed
+   # Demo accounts: only for a dedicated, empty, non-production database
+   ALLOW_DEMO_SEED=true npm run db:seed
    ```
    After deployment, share your `https://<your-project>.vercel.app` link with students and use **Overview → Import Students (CSV)** to upload your class lists.
